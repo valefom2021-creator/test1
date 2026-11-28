@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Список дел</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: clamp(16px, 6vw, 64px);
+      background: linear-gradient(145deg, #121020, #22183a);
+      color: #f8f3ff;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: clamp(16px, 5vw, 36px);
+      border: 1px solid #524266;
+      border-radius: 20px;
+      background: #211a30;
+    }
+    h1 { margin: 0 0 24px; font-size: clamp(2rem, 7vw, 3rem); line-height: 1.1; }
+    label { display: block; margin-bottom: 8px; }
+    .entry { display: flex; flex-wrap: wrap; gap: 8px; }
+    input, button { min-height: 44px; border-radius: 8px; font: inherit; }
+    input {
+      flex: 1 1 180px;
+      min-width: 0;
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #827197;
+      background: #151021;
+      color: inherit;
+    }
+    button {
+      padding: 8px 14px;
+      border: 0;
+      background: #dfcaff;
+      color: #251541;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #f0e2ff; }
+    :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    ul { padding: 0; margin: 20px 0 0; list-style: none; }
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      padding: 10px 0;
+      border-top: 1px solid #524266;
+    }
+    li span { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+    li button { background: #3b2f4c; color: inherit; }
+    li button:hover { background: #534167; }
+    #empty, #storage-status { color: #d2c4e0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Список дел</h1>
+    <form>
+      <label for="task">Новое дело</label>
+      <div class="entry">
+        <input id="task" type="text" autocomplete="off">
+        <button type="submit">Добавить</button>
+      </div>
+    </form>
+    <p id="storage-status" role="status" hidden>Браузер не смог сохранить или восстановить список.</p>
+    <p id="empty">Список пока пуст.</p>
+    <ul aria-label="Дела" role="list"></ul>
+  </main>
+  <script>
+    const form = document.querySelector('form');
+    const input = document.querySelector('#task');
+    const list = document.querySelector('ul');
+    const empty = document.querySelector('#empty');
+    const storageStatus = document.querySelector('#storage-status');
+    const storageKey = 'todo.html.tasks';
+
+    function saveTasks() {
+      const tasks = Array.from(list.children, item => item.firstElementChild.textContent);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(tasks));
+        storageStatus.hidden = true;
+      } catch {
+        storageStatus.hidden = false;
+      }
+    }
+
+    function addTask(task) {
+      const item = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = task;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Удалить';
+      remove.setAttribute('aria-label', 'Удалить дело «' + task + '»');
+      remove.addEventListener('click', () => {
+        const neighbor = item.nextElementSibling || item.previousElementSibling;
+        item.remove();
+        empty.hidden = list.childElementCount > 0;
+        saveTasks();
+        (neighbor ? neighbor.querySelector('button') : input).focus();
+      });
+      item.append(label, remove);
+      list.append(item);
+      empty.hidden = true;
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(saved)) saved.filter(task => typeof task === 'string').forEach(addTask);
+    } catch {
+      storageStatus.hidden = false;
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const task = input.value.trim();
+      if (!task) return;
+
+      addTask(task);
+      saveTasks();
+      form.reset();
+      input.focus();
+    });
+  </script>
+</body>
+</html>
